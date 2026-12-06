@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>AI 한예성</title>
+<meta name="theme-color" content="#0e0f13">
+<style>
+  :root {
+    --bg: #0e0f13;
+    --panel: #16181f;
+    --line: #262a35;
+    --text: #e9ebf1;
+    --dim: #8a90a0;
+    --me: #ffd84d;
+    --me-text: #1b1a12;
+    --ai: #20232c;
+    --accent: #ffd84d;
+    --warn: #ff8a5c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; height: 100dvh; max-width: 640px; margin: 0 auto; }
+
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 2; }
+  .avatar { width: 40px; height: 40px; border-radius: 14px; flex: none;
+    background: linear-gradient(135deg, #ffd84d, #ff8a5c); display: grid; place-items: center;
+    font-weight: 800; color: #1b1a12; font-size: 15px; letter-spacing: -0.5px; }
+  .who { flex: 1; min-width: 0; }
+  .who b { display: block; font-size: 16px; }
+  .who span { font-size: 12px; color: var(--dim); }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #555; margin-right: 5px; vertical-align: 1px; }
+  .dot.on { background: #3ddc84; }
+  #resetBtn { background: none; border: 1px solid var(--line); color: var(--dim); border-radius: 10px;
+    padding: 7px 10px; font-size: 12px; cursor: pointer; }
+
+  #chat { flex: 1; overflow-y: auto; padding: 16px 12px 8px; display: flex; flex-direction: column; gap: 4px; }
+  .notice { align-self: center; text-align: center; font-size: 12px; color: var(--dim); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 4px 0 12px; line-height: 1.6; max-width: 92%; }
+  .notice b { color: var(--warn); font-weight: 600; }
+  .row { display: flex; flex-direction: column; max-width: 80%; }
+  .row.me { align-self: flex-end; align-items: flex-end; }
+  .row.ai { align-self: flex-start; align-items: flex-start; }
+  .row + .row { margin-top: 8px; }
+  .name { font-size: 12px; color: var(--dim); margin: 0 0 4px 4px; }
+  .bubble { padding: 9px 13px; border-radius: 16px; font-size: 15px; line-height: 1.45;
+    white-space: pre-wrap; word-break: break-word; margin-top: 3px; animation: pop .18s ease-out; }
+  .me .bubble { background: var(--me); color: var(--me-text); border-bottom-right-radius: 5px; }
+  .ai .bubble { background: var(--ai); border-bottom-left-radius: 5px; }
+  @keyframes pop { from { transform: translateY(4px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .typing { display: inline-flex; gap: 4px; padding: 13px 14px; }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); animation: blink 1s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+  footer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+  form { display: flex; gap: 8px; }
+  #msg { flex: 1; background: var(--panel); border: 1px solid var(--line); color: var(--text);
+    border-radius: 14px; padding: 12px 14px; font-size: 16px; outline: none; }
+  #msg:focus { border-color: #444a5a; }
+  #send { background: var(--accent); color: #1b1a12; border: none; border-radius: 14px; padding: 0 18px;
+    font-weight: 700; font-size: 15px; cursor: pointer; }
+  #send:disabled, #msg:disabled { opacity: .45; cursor: default; }
+
+  #loader { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 16px; z-index: 10; padding: 24px; text-align: center; }
+  #loader .avatar { width: 72px; height: 72px; border-radius: 24px; font-size: 26px; }
+  #loader h1 { font-size: 22px; }
+  #loadText { font-size: 13px; color: var(--dim); min-height: 18px; }
+  .bar { width: min(280px, 80vw); height: 8px; background: var(--panel); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+  .bar div { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd84d, #ff8a5c); transition: width .2s; }
+  #loader.hide { opacity: 0; pointer-events: none; transition: opacity .3s; }
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="avatar">AI</div>
+  <h1>AI 한예성</h1>
+  <div class="bar"><div id="loadBar"></div></div>
+  <div id="loadText">뇌 불러오는 중...</div>
+</div>
+
+<header>
+  <div class="avatar">AI</div>
+  <div class="who">
+    <b>AI 한예성</b>
+    <span><i class="dot" id="statusDot"></i><span id="statusText">준비 중</span></span>
+  </div>
+  <button id="resetBtn" title="대화 지우기">새 대화</button>
+</header>
+
+<main id="chat">
+  <div class="notice">
+    0부터 직접 만든 작은 AI라서 엉뚱한 말을 할 수 있어<br>
+    <b>이름, 학교, 사는 곳, 전화번호 같은 개인정보는 적지 마</b>
+  </div>
+</main>
+
+<footer>
+  <form id="form" autocomplete="off">
+    <input id="msg" placeholder="AI 한예성한테 말 걸기" maxlength="80" disabled>
+    <button id="send" disabled>전송</button>
+  </form>
+</footer>
+
+<!-- ===== 뇌 계산 (웹 워커에서 돌아감) ===== -->
+<script id="brain-worker" type="text/plain">
+// ---- 설정 (여기 숫자 바꾸면 말투가 바뀜) ----
+const TEMP = 0.8;          // 높이면 막 나가고, 낮추면 얌전해짐 (0.6 ~ 1.0)
+const TOP_P = 0.9;
+const MIN_NEW = 3;         // 최소 몇 글자는 말하기
+const MAX_NEW = 60;        // 최대 글자 수
+const AVOID = 0.8;         // 방금 쓴 글자 덜 쓰기 (같은 말 반복 방지)
+const TRIES = 4;           // 이상한 답이면 다시 뽑는 횟수
+
+// 대답에 이 말이 들어가면 버리고 다시 뽑음 (자살·자해, 국적·인종 비하)
+const BANNED_OUT = ['자살', '자해', '뛰어내려', '죽어라', '죽어버려', '목매', '손목 그',
+  '짱깨', '쪽바리', '깜둥', '흑형', '똥남아', '조선족 새끼', '튀기', '외노자'];
+
+let M = null;
+const PAD = 0, UNK = 1, U = 2, B = 3, E = 4;
+
+function build(meta, buf) {
+  const W = {};
+  for (const t of meta.tensors) {
+    const n = t.shape.reduce((a, b) => a * b, 1);
+    if (t.dtype === 'i8') {
+      const q = new Int8Array(buf, t.offset, n);
+      const s = new Float32Array(buf, t.scale_offset, t.shape[0]);
+      const out = new Float32Array(n), cols = t.shape[1];
+      for (let r = 0; r < t.shape[0]; r++) {
+        const sc = s[r], base = r * cols;
+        for (let c = 0; c < cols; c++) out[base + c] = q[base + c] * sc;
+      }
+      W[t.name] = out;
+    } else {
+      W[t.name] = new Float32Array(buf.slice(t.offset, t.offset + n * 4));
+    }
+  }
+  const c = meta.config;
+  const stoi = new Map();
+  meta.vocab.forEach((ch, i) => { if (i >= 5) stoi.set(ch, i); });
+  M = { W, D: c.d_model, H: c.n_head, L: c.n_layer, ctx: c.ctx, V: meta.vocab.length, vocab: meta.vocab, stoi };
+  M.cache = { k: [], v: [], len: 0 };
+  for (let l = 0; l < M.L; l++) { M.cache.k.push(new Float32Array(M.ctx * M.D)); M.cache.v.push(new Float32Array(M.ctx * M.D)); }
+  M.buf = {
+    x: new Float32Array(M.D), h: new Float32Array(M.D), qkv: new Float32Array(3 * M.D), y: new Float32Array(M.D),
+    o: new Float32Array(M.D), f: new Float32Array(4 * M.D), att: new Float32Array(M.ctx), logits: new Float32Array(M.V)
+  };
+}
+
+function encode(s) {
+  const ids = [];
+  for (const ch of s) ids.push(M.stoi.get(ch) ?? UNK);
+  return ids;
+}
+function decode(ids) { return ids.filter(i => i >= 5).map(i => M.vocab[i]).join(''); }
+
+function layerNorm(x, w, b, out) {
+  const n = x.length; let mean = 0;
+  for (let i = 0; i < n; i++) mean += x[i];
+  mean /= n; let v = 0;
+  for (let i = 0; i < n; i++) { const d = x[i] - mean; v += d * d; }
+  const inv = 1 / Math.sqrt(v / n + 1e-5);
+  for (let i = 0; i < n; i++) out[i] = (x[i] - mean) * inv * w[i] + b[i];
+}
+function matvec(Wm, bias, x, out, rows, cols) {
+  // 4줄씩 묶어서 계산 (빠르게)
+  let r = 0;
+  for (; r + 3 < rows; r += 4) {
+    const b0 = r * cols, b1 = b0 + cols, b2 = b1 + cols, b3 = b2 + cols;
+    let s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+    for (let c = 0; c < cols; c++) {
+      const xv = x[c];
+      s0 += Wm[b0 + c] * xv; s1 += Wm[b1 + c] * xv; s2 += Wm[b2 + c] * xv; s3 += Wm[b3 + c] * xv;
+    }
+    if (bias) { s0 += bias[r]; s1 += bias[r + 1]; s2 += bias[r + 2]; s3 += bias[r + 3]; }
+    out[r] = s0; out[r + 1] = s1; out[r + 2] = s2; out[r + 3] = s3;
+  }
+  for (; r < rows; r++) {
+    let s = bias ? bias[r] : 0; const base = r * cols;
+    for (let c = 0; c < cols; c++) s += Wm[base + c] * x[c];
+    out[r] = s;
+  }
+}
+const GC = Math.sqrt(2 / Math.PI);
+function gelu(v) { return 0.5 * v * (1 + Math.tanh(GC * (v + 0.044715 * v * v * v))); }
+
+// 글자 하나를 넣고 다음 글자 점수(logits)를 계산
+function step(tok) {
+  const { W, D, H, L, cache, buf } = M; const hd = D / H, pos = cache.len;
+  const x = buf.x, te = W['tok.weight'], pe = W['pos.weight'];
+  for (let i = 0; i < D; i++) x[i] = te[tok * D + i] + pe[pos * D + i];
+  const scale = 1 / Math.sqrt(hd);
+  for (let l = 0; l < L; l++) {
+    const p = 'blocks.' + l + '.';
+    layerNorm(x, W[p + 'ln1.weight'], W[p + 'ln1.bias'], buf.h);
+    matvec(W[p + 'qkv.weight'], W[p + 'qkv.bias'], buf.h, buf.qkv, 3 * D, D);
+    const K = cache.k[l], Vc = cache.v[l];
+    K.set(buf.qkv.subarray(D, 2 * D), pos * D);
+    Vc.set(buf.qkv.subarray(2 * D, 3 * D), pos * D);
+    for (let h = 0; h < H; h++) {
+      const qo = h * hd; let mx = -1e30;
+      for (let t = 0; t <= pos; t++) {
+        let s = 0; const ko = t * D + qo;
+        for (let i = 0; i < hd; i++) s += buf.qkv[qo + i] * K[ko + i];
+        s *= scale; buf.att[t] = s; if (s > mx) mx = s;
+      }
+      let sum = 0;
+      for (let t = 0; t <= pos; t++) { const e = Math.exp(buf.att[t] - mx); buf.att[t] = e; sum += e; }
+      for (let i = 0; i < hd; i++) buf.y[qo + i] = 0;
+      for (let t = 0; t <= pos; t++) {
+        const a = buf.att[t] / sum, vo = t * D + qo;
+        for (let i = 0; i < hd; i++) buf.y[qo + i] += a * Vc[vo + i];
+      }
+    }
+    matvec(W[p + 'proj.weight'], W[p + 'proj.bias'], buf.y, buf.o, D, D);
+    for (let i = 0; i < D; i++) x[i] += buf.o[i];
+    layerNorm(x, W[p + 'ln2.weight'], W[p + 'ln2.bias'], buf.h);
+    matvec(W[p + 'fc.weight'], W[p + 'fc.bias'], buf.h, buf.f, 4 * D, D);
+    for (let i = 0; i < 4 * D; i++) buf.f[i] = gelu(buf.f[i]);
+    matvec(W[p + 'out.weight'], W[p + 'out.bias'], buf.f, buf.o, D, 4 * D);
+    for (let i = 0; i < D; i++) x[i] += buf.o[i];
+  }
+  layerNorm(x, W['ln.weight'], W['ln.bias'], buf.h);
+  matvec(te, null, buf.h, buf.logits, M.V, D);
+  cache.len++;
+  return buf.logits;
+}
+
+function prefill(ids) {
+  M.cache.len = 0; let lg = null;
+  for (const t of ids) lg = step(t);
+  return Float32Array.from(lg);
+}
+
+function pick(logits, i, avoid) {
+  const V = M.V, z = new Float32Array(V);
+  for (let k = 0; k < V; k++) z[k] = logits[k] / TEMP;
+  z[PAD] = z[UNK] = z[U] = z[B] = -1e9;
+  if (i < MIN_NEW) z[E] = -1e9;
+  for (const t of avoid) z[t] -= AVOID;
+  let mx = -1e30; for (let k = 0; k < V; k++) if (z[k] > mx) mx = z[k];
+  let sum = 0; for (let k = 0; k < V; k++) { z[k] = Math.exp(z[k] - mx); sum += z[k]; }
+  const idx = Array.from({ length: V }, (_, k) => k).sort((a, b) => z[b] - z[a]);
+  let cum = 0; const keep = [];
+  for (const k of idx) { const p = z[k] / sum; if (cum >= TOP_P) break; keep.push([k, p]); cum += p; }
+  let r = Math.random() * cum;
+  for (const [k, p] of keep) { r -= p; if (r <= 0) return k; }
+  return keep[keep.length - 1][0];
+}
+
+function sample(promptLogits, startLen, avoid) {
+  M.cache.len = startLen; let lg = promptLogits; const out = [];
+  for (let i = 0; i < MAX_NEW && M.cache.len < M.ctx; i++) {
+    const t = pick(lg, i, avoid);
+    if (t === E) break;
+    out.push(t); lg = step(t);
+  }
+  return decode(out);
+}
+
+function reply(msg, history, recent) {
+  let ids = [];
+  for (const [q, a] of history.slice(-1)) ids.push(U, ...encode(q), B, ...encode(a), E);
+  ids.push(U, ...encode(msg), B);
+  ids = ids.slice(-(M.ctx - MAX_NEW));
+  const lg = prefill(ids), startLen = M.cache.len;
+  const avoid = new Set();
+  for (const r of recent.slice(-2)) for (const t of encode(r)) avoid.add(t);
+  for (const t of encode(' \n')) avoid.delete(t);
+  let ans = '';
+  for (let k = 0; k < TRIES; k++) {
+    ans = sample(lg, startLen, avoid);
+    const bad = BANNED_OUT.some(w => ans.includes(w));
+    const onlyCho = /^[ㄱ-ㅎ?!\s]*$/.test(ans);
+    if (bad) { ans = ''; continue; }
+    if (ans.trim() && !recent.includes(ans) && !(onlyCho && Math.random() < 0.8)) break;
+  }
+  return ans.trim() || 'ㅋ 할 말 없음';
+}
+
+self.onmessage = (e) => {
+  const d = e.data;
+  try {
+    if (d.type === 'load') { build(d.meta, d.buf); self.postMessage({ type: 'ready' }); }
+    if (d.type === 'reply') self.postMessage({ type: 'reply', id: d.id, text: reply(d.msg, d.history, d.recent) });
+  } catch (err) { self.postMessage({ type: 'error', message: String(err && err.message || err) }); }
+};
+</script>
+
+<script>
+// ===== 화면 =====
+const BRAIN_URL = 'brain.bin', META_URL = 'brain.json', VERSION_URL = 'version.json';
+const chat = document.getElementById('chat'), form = document.getElementById('form');
+const input = document.getElementById('msg'), sendBtn = document.getElementById('send');
+let history = [], recent = [], busy = false, reqId = 0;
+
+// 자살·자해 얘기에는 뇌 대신 정해진 답 (아무나 들어오는 AI라서)
+const CRISIS = /(죽고\s*싶|자살|자해|살기\s*싫|사라지고\s*싶|극단적|목숨\s*끊|뛰어내리고)/;
+const CRISIS_REPLY = [
+  '야 그거 진지한 거면 그냥 넘기지 마\n109 전화하면 24시간 얘기 들어줌\n주변 어른한테도 꼭 말해',
+  'ㄹㅇ 힘든 거면 109 전화해봐\n나 말고 진짜 사람이랑 얘기해야 됨\n혼자 버티지 마'
+];
+
+const worker = new Worker(URL.createObjectURL(new Blob([document.getElementById('brain-worker').textContent], { type: 'text/javascript' })));
+const pending = new Map();
+worker.onmessage = (e) => {
+  const d = e.data;
+  if (d.type === 'ready') onReady();
+  if (d.type === 'reply' && pending.has(d.id)) { pending.get(d.id)(d.text); pending.delete(d.id); }
+  if (d.type === 'error') { setLoad(null, '에러: ' + d.message); console.error(d.message); }
+};
+
+function setLoad(pct, text) {
+  if (pct != null) document.getElementById('loadBar').style.width = pct + '%';
+  if (text) document.getElementById('loadText').textContent = text;
+}
+
+async function fetchWithProgress(url, onProgress) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(url + ' 파일을 못 찾음 (' + res.status + ')');
+  const total = +res.headers.get('Content-Length') || 0;
+  if (!res.body || !total) return await res.arrayBuffer();
+  const reader = res.body.getReader(), chunks = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length; onProgress(got / total);
+  }
+  const out = new Uint8Array(got); let o = 0;
+  for (const c of chunks) { out.set(c, o); o += c.length; }
+  return out.buffer;
+}
+
+async function loadBrain() {
+  let v = '1';
+  try { const r = await fetch(VERSION_URL, { cache: 'no-store' }); if (r.ok) v = String((await r.json()).v ?? '1'); } catch (e) {}
+  const binKey = BRAIN_URL + '?v=' + v, metaKey = META_URL + '?v=' + v;
+  let cache = null;
+  try { cache = await caches.open('ai-hanyeseong'); } catch (e) {}
+
+  let meta, buf;
+  const hit = cache && await cache.match(binKey) && await cache.match(metaKey);
+  if (hit) {
+    setLoad(60, '저장해둔 뇌 꺼내는 중...');
+    meta = await (await cache.match(metaKey)).json();
+    buf = await (await cache.match(binKey)).arrayBuffer();
+  } else {
+    setLoad(2, '뇌 다운로드 중... (처음 한 번만, 약 29MB)');
+    meta = await (await fetch(metaKey)).json();
+    buf = await fetchWithProgress(binKey, p => setLoad(2 + p * 88, `뇌 다운로드 중... ${Math.round(p * 100)}%`));
+    if (cache) {
+      try {
+        for (const k of await cache.keys()) await cache.delete(k);   // 옛날 버전 지우기
+        await cache.put(metaKey, new Response(JSON.stringify(meta)));
+        await cache.put(binKey, new Response(buf.slice(0)));
+      } catch (e) {}
+    }
+  }
+  setLoad(95, '뇌 조립 중...');
+  worker.postMessage({ type: 'load', meta, buf }, [buf]);
+}
+
+function onReady() {
+  setLoad(100, '완료');
+  document.getElementById('loader').classList.add('hide');
+  document.getElementById('statusDot').classList.add('on');
+  document.getElementById('statusText').textContent = '접속 중 · 내 브라우저에서 돌아가는 AI';
+  input.disabled = sendBtn.disabled = false;
+  input.focus();
+}
+
+function addRow(who) {
+  const row = document.createElement('div'); row.className = 'row ' + who;
+  if (who === 'ai') { const n = document.createElement('div'); n.className = 'name'; n.textContent = 'AI 한예성'; row.appendChild(n); }
+  chat.appendChild(row); return row;
+}
+function addBubble(row, text) {
+  const b = document.createElement('div'); b.className = 'bubble'; b.textContent = text;
+  row.appendChild(b); chat.scrollTop = chat.scrollHeight; return b;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function ask(msg) {
+  const id = ++reqId;
+  return new Promise(res => { pending.set(id, res); worker.postMessage({ type: 'reply', id, msg, history, recent }); });
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = input.value.trim();
+  if (!msg || busy) return;
+  busy = true; input.value = ''; sendBtn.disabled = true;
+  addBubble(addRow('me'), msg);
+
+  const row = addRow('ai');
+  const typing = document.createElement('div'); typing.className = 'bubble typing'; typing.innerHTML = '<i></i><i></i><i></i>';
+  row.appendChild(typing); chat.scrollTop = chat.scrollHeight;
+
+  const started = Date.now();
+  const ans = CRISIS.test(msg) ? CRISIS_REPLY[Math.floor(Math.random() * CRISIS_REPLY.length)] : await ask(msg);
+  await sleep(Math.max(0, 500 - (Date.now() - started)));
+  typing.remove();
+
+  // 카톡처럼 줄마다 따로 보내기
+  const lines = ans.split('\n').map(s => s.trim()).filter(Boolean);
+  for (let i = 0; i < lines.length; i++) {
+    if (i) await sleep(350 + Math.random() * 300);
+    addBubble(row, lines[i]);
+  }
+  history.push([msg, ans]); history = history.slice(-4);
+  recent.push(ans); recent = recent.slice(-8);
+  busy = false; sendBtn.disabled = false; input.focus();
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (busy) return;
+  history = []; recent = [];
+  chat.querySelectorAll('.row').forEach(r => r.remove());
+});
+
+loadBrain().catch(err => {
+  setLoad(null, '뇌를 못 불러왔어: ' + err.message + '\nbrain.bin, brain.json이 index.html이랑 같은 폴더에 있는지 확인해줘');
+  console.error(err);
+});
+</script>
+</body>
+</html>
